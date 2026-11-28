@@ -5,7 +5,7 @@ Go templates against the *live* Pods, Services and Ingresses in your cluster, wr
 into a ConfigMap or Secret, and mounts it into the workload that needs it. When the cluster
 changes, the config is re-rendered. Nobody edits a ConfigMap by hand again.
 
-[![Helm chart](https://img.shields.io/badge/helm-stakater%2Fkonfigurator-0F1689?logo=helm)](https://stakater.github.io/stakater-charts)
+[![Helm chart](https://img.shields.io/badge/helm-oci%3A%2F%2Fghcr.io%2Fstakater%2Fcharts%2Fkonfigurator-0F1689?logo=helm)](https://github.com/orgs/stakater/packages/container/package/charts%2Fkonfigurator)
 [![Kubernetes](https://img.shields.io/badge/kubernetes-%E2%89%A5%201.30-326CE5?logo=kubernetes&logoColor=white)](#requirements)
 [![Go](https://img.shields.io/badge/go-1.27-00ADD8?logo=go&logoColor=white)](go.mod)
 [![Slack](https://img.shields.io/badge/slack-stakater-4A154B?logo=slack)](https://slack.stakater.com/)
@@ -128,12 +128,15 @@ Detailed comparisons: [vs kubegen](docs/konfigurator-vs-kubegen.md) · [vs konfd
 ## Install
 
 ```bash
-helm repo add stakater https://stakater.github.io/stakater-charts
-helm repo update
-helm install konfigurator stakater/konfigurator \
+helm install konfigurator oci://ghcr.io/stakater/charts/konfigurator \
+  --version 0.1.40 \
   --namespace konfigurator --create-namespace \
   --set deployCRD=true
 ```
+
+The chart is also published to the classic repo, so existing installs keep working:
+`helm repo add stakater https://stakater.github.io/stakater-charts`, then
+`helm install konfigurator stakater/konfigurator …`. New installs should use the OCI reference.
 
 `deployCRD=true` installs the CRDs with the release. Leave it off if you manage CRDs separately
 (see [`config/crd/bases`](config/crd/bases)). Then create a `KonfiguratorTemplate` in the same

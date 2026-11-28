@@ -83,3 +83,12 @@ The three workflows are thin callers/copies with no commit-back step and no
 floating actions in our files; `actionlint` clean; `make helm-lint` green; the
 release procedure is documented; after merge, the first runs of all three workflows
 are green and `v0.1.40` exists as tag, image and chart.
+
+## Amendment (2026-11-28)
+
+Decision (b) had bundled "no OLM" with "keep the gh-pages chart repo". Those are separate:
+the org standard for charts is OCI (`helm.mk` defaults to `ghcr.io/stakater/charts`; Reloader
+pushes there and signs with cosign, and *also* publishes to gh-pages for existing users).
+`release-helm.yml` now does both: OCI as primary (Reloader's steps, `GITHUB_TOKEN` with
+`packages: write`), gh-pages kept for a deprecation window. README leads with the OCI
+reference. Cosign signing is H.9.2, after the first OCI publish is seen working.

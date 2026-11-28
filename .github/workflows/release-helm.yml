@@ -1,8 +1,9 @@
 name: Release Helm Chart
 
-# Copied from stakater/Forecastle (H.9, docs/releasing.md): the chart is published to
-# the gh-pages chart repo whenever Chart.yaml changes on master. Bump it with
-# `make bump-chart VERSION=x.y.z` in a PR; nothing is committed back from CI.
+# H.9 (docs/releasing.md): whenever Chart.yaml changes on master the chart is published
+# to the org's OCI registry (primary, the Stakater standard; copied from Reloader) and to
+# the classic gh-pages chart repo (kept for existing installs; copied from Forecastle).
+# Bump with `make bump-chart VERSION=x.y.z` in a PR; nothing is committed back from CI.
 on:
   push:
     branches:
@@ -11,11 +12,15 @@ on:
       - 'charts/konfigurator/Chart.yaml'
 
 env:
+  OCI_REGISTRY: ghcr.io
+  OCI_CHARTS: oci://ghcr.io/stakater/charts
   HELM_REGISTRY_URL: "https://stakater.github.io/stakater-charts"
 
-# helm-gh-pages pushes to stakater-charts with the PUBLISH_TOKEN PAT; GITHUB_TOKEN needs nothing.
+# GITHUB_TOKEN pushes the chart package to ghcr.io (packages: write, as Reloader does);
+# helm-gh-pages uses the PUBLISH_TOKEN PAT.
 permissions:
   contents: read
+  packages: write
 
 jobs:
   release:
@@ -33,7 +38,20 @@ jobs:
       - name: Lint chart
         run: make helm-lint
 
-      - name: Publish Helm chart
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.OCI_REGISTRY }}
+          username: stakater-user
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish Helm chart to ghcr.io (OCI)
+        run: |
+          helm package charts/konfigurator --destination ./packaged-chart
+          helm push ./packaged-chart/*.tgz ${{ env.OCI_CHARTS }}
+          rm -rf ./packaged-chart
+
+      - name: Publish Helm chart to gh-pages (legacy repo)
         # Pinned (S8): master as of 2026-11-25, the commit that published 0.1.40.
         uses: stefanprodan/helm-gh-pages@89c6698c192e70ed0e495bee7d3d1ca5b477fe82
         with:

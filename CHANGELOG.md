@@ -55,6 +55,9 @@ publishes a release (`push.yml`), so this section must be current before merge.
 ### Changed
 - Release pipeline moved to the shared Stakater workflows (H.9): image + git tag on every
   merge to `master`, GitHub Release on the tag, chart published when `Chart.yaml` changes.
+- The chart is now also published as OCI: `oci://ghcr.io/stakater/charts/konfigurator`, the
+  Stakater standard. The classic repo `https://stakater.github.io/stakater-charts` keeps being
+  updated for existing installs; new installs should use the OCI reference.
   Chart versions are bumped by PR (`make bump-chart VERSION=x.y.z`), no longer committed by
   CI. See `docs/releasing.md`.
 - Image is `linux/amd64` only for now: the shared workflow sets no `platforms:`. The
