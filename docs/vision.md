@@ -15,9 +15,18 @@ cluster state**. The author writes a Go template once. Konfigurator renders it a
 Pods/Services/Ingresses into a ConfigMap or Secret and mounts the result into the consuming
 workload.
 
+## Positioning (sharpened 2026-11-28 by `docs/comparison.md`)
+Konfigurator is a **generic config renderer for off-the-shelf software that has no
+Kubernetes-native config path**: software that reads a static file, has no built-in discovery
+and no CRD-driven operator, and whose image you can't or won't change. It is *not* the tool
+for per-application log parsing anymore: the Logging operator and Fluent Operator do that with
+validated CRDs. No maintained general-purpose equivalent exists; the closest substitute is kro
+(v1alpha1, CEL instead of Go templates).
+
 ## Value proposition
-- **For platform teams** running shared agents (fluentd is the canonical example, see
-  `examples/`): config follows the workloads automatically, with no hand-edited ConfigMaps.
+- **For platform teams** running shared off-the-shelf components (proxies without an ingress
+  controller, scrapers with `static_configs`, vendor agents): config follows the workloads
+  automatically, with no hand-edited ConfigMaps and no image change.
 - **Safe on shared clusters** *(aspiration, not true today; see review S1–S4)*: a tenant's
   template sees only what the tenant may see. The operator holds least privilege.
 - **Predictable:** rendered output reflects the live state, never partial or stale state.
