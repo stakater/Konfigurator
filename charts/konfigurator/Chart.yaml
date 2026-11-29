@@ -1,4 +1,4 @@
-# Generated from deployments/kubernetes/templates/chart/Chart.yaml.tmpl
+# Edited by `make bump-chart VERSION=X.Y.Z` (docs/releasing.md).
 
 apiVersion: v1
 name: konfigurator
