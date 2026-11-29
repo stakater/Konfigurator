@@ -4,6 +4,19 @@ on:
   push:
     branches:
       - master
+    # A merge that only touches these paths builds no image (GitHub skips the run only when
+    # every changed file matches). So a chart-bump PR releases the chart without also minting
+    # an image and tag no chart uses (PR #171 review).
+    paths-ignore:
+      - 'charts/**'
+      - 'docs/**'
+      - 'examples/**'
+      - '**.md'
+
+# Two merges within one build would compute the same next tag (PR #171 review).
+concurrency:
+  group: push-${{ github.ref }}
+  cancel-in-progress: false
 
 # The shared workflow tags and pushes with the PUBLISH_TOKEN PAT; GITHUB_TOKEN needs nothing.
 permissions:
@@ -16,7 +29,10 @@ jobs:
     # existing git tags, builds and pushes ghcr.io/stakater/konfigurator:<tag>, then
     # pushes the tag. Nothing is committed back to master. Verification runs in
     # pull_request.yml before merge; chart releases run in release-helm.yml.
-    uses: stakater/.github/.github/workflows/push_container.yaml@main
+    # Pinned to a release tag, as other callers of push_container.yaml do (PR #171 review):
+    # this job holds PUBLISH_TOKEN and GHCR_TOKEN, so upstream changes arrive by a reviewed bump.
+    # v0.0.226 = main on 2026-11-29; v0.0.225..v0.0.226 only touched a docs-screenshot script.
+    uses: stakater/.github/.github/workflows/push_container.yaml@v0.0.226
     secrets:
       CONTAINER_REGISTRY_URL: ghcr.io/stakater
       CONTAINER_REGISTRY_USERNAME: stakater-user
