@@ -188,7 +188,7 @@ an allow-listed root.
 Rendering has no output cap, so a nested `range` over a large context can drive the operator
 out of memory. ConfigMaps are capped at 1 MiB anyway, so output can be capped there.
 
-### 🟠 S8. CI/CD supply chain. *Confirmed*
+### 🟠 S8. CI/CD supply chain. *Confirmed* — ◐ **mostly closed by H.9** (2026-11-29): `push.yml` calls the shared workflow at a release tag (not `@main`); every action in `release.yml` and `release-helm.yml` is SHA-pinned, including third-party `action-slack`; all workflows declare least-privilege `permissions:`; the token build-arg is gone. **Remaining:** `pull_request.yml` uses `@vN` tags on first-party actions; the actions inside the shared workflow are upstream's `@vN`; `PUBLISH_TOKEN` is passed to the pinned shared workflow → H.8
 - Third-party actions pinned to **`@master`** while they hold `PUBLISH_TOKEN`:
   `stefanprodan/helm-gh-pages@master`, `ad-m/github-push-action@master`
   (`push.yml:105,128`), `goreleaser/goreleaser-action@master` (`release.yml:29`). Pin to a

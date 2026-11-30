@@ -26,8 +26,8 @@ validationWebhook:
   allowedHosts: []
 
 image:
-  repository: stakater/konfigurator
-  tag:  v0.1.39
+  repository: ghcr.io/stakater/konfigurator
+  tag:  v0.1.40
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []

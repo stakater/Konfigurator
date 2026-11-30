@@ -1,0 +1,85 @@
+name: Release Helm Chart
+
+# H.9 (docs/releasing.md): whenever Chart.yaml changes on master the chart is published
+# to the org's OCI registry (primary, the Stakater standard; copied from Reloader) and to
+# the classic gh-pages chart repo (kept for existing installs; copied from Forecastle).
+# Bump with `make bump-chart VERSION=x.y.z` in a PR; nothing is committed back from CI.
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'charts/konfigurator/Chart.yaml'
+  # Retry a failed publish without another Chart.yaml change (docs/releasing.md).
+  workflow_dispatch:
+
+# helm-gh-pages pushes to stakater-charts without pull/retry; don't race ourselves.
+concurrency:
+  group: release-helm
+  cancel-in-progress: false
+
+env:
+  OCI_REGISTRY: ghcr.io
+  OCI_CHARTS: oci://ghcr.io/stakater/charts
+  HELM_REGISTRY_URL: "https://stakater.github.io/stakater-charts"
+
+# GITHUB_TOKEN pushes the chart package to ghcr.io (packages: write, as Reloader does);
+# helm-gh-pages uses the PUBLISH_TOKEN PAT.
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  release:
+    name: Publish Helm Chart
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Helm
+        uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+        with:
+          version: v3.22.1 # same as pull_request.yml, so the lint here matches the PR's
+
+      - name: Lint chart
+        run: make helm-lint
+
+      - name: Login to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ${{ env.OCI_REGISTRY }}
+          username: stakater-user
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish Helm chart to ghcr.io (OCI)
+        run: |
+          helm package charts/konfigurator --destination ./packaged-chart
+          helm push ./packaged-chart/*.tgz ${{ env.OCI_CHARTS }}
+          rm -rf ./packaged-chart
+
+      - name: Publish Helm chart to gh-pages (legacy repo)
+        # Pinned (S8): master as of 2026-11-25, the commit that published 0.1.40.
+        uses: stefanprodan/helm-gh-pages@89c6698c192e70ed0e495bee7d3d1ca5b477fe82
+        with:
+          branch: master
+          repository: stakater-charts
+          target_dir: docs
+          token: ${{ secrets.PUBLISH_TOKEN }}
+          charts_dir: charts
+          charts_url: ${{ env.HELM_REGISTRY_URL }}
+          owner: stakater
+          linting: off
+          commit_username: stakater-user
+          commit_email: stakater@gmail.com
+
+      - name: Notify Slack
+        uses: 8398a7/action-slack@77eaa4f1c608a7d68b38af4e3f739dcd8cba273e # v3.19.0
+        if: always()
+        with:
+          status: ${{ job.status }}
+          fields: repo,author,action,eventName,ref,workflow
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.STAKATER_DELIVERY_SLACK_WEBHOOK }}

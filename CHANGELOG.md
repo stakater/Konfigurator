@@ -53,6 +53,19 @@ publishes a release (`push.yml`), so this section must be current before merge.
   clears after a `Get` (H.7, B12).
 
 ### Changed
-- Image is multi-arch (`linux/amd64`, `linux/arm64`).
+- Release pipeline moved to the shared Stakater workflows (H.9): image + git tag on every
+  merge to `master`, GitHub Release on the tag, chart published when `Chart.yaml` changes.
+- The chart is now also published as OCI: `oci://ghcr.io/stakater/charts/konfigurator`, the
+  Stakater standard. The classic repo `https://stakater.github.io/stakater-charts` keeps being
+  updated for existing installs; new installs should use the OCI reference.
+  Chart versions are bumped by PR (`make bump-chart VERSION=x.y.z`), no longer committed by
+  CI. See `docs/releasing.md`.
+- **Images are `linux/amd64` only from here on**: the shared workflow sets no `platforms:`.
+  The Dockerfile cross-compiles, so arm64 returns once `stakater/.github` gains a `PLATFORMS`
+  input (H.9.1). Exception: `ghcr.io/stakater/konfigurator:v0.1.40` was published multi-arch
+  (amd64 + arm64) by the first, partly failed release run (45600576226).
+- **Image registry is `ghcr.io/stakater/konfigurator`.** The chart used to pull
+  `stakater/konfigurator` from Docker Hub, which stopped receiving new images in 2024 (its
+  `v0.1.40` dates from 2024-09 and has none of the hardening). Air-gapped mirrors must switch.
 - Build tooling: pinned tools under `./bin`, `make verify` (vet, build, lint, race tests),
   `codegen-check`, `vulncheck`, kind-based `e2e`; committed binaries removed (H.7).

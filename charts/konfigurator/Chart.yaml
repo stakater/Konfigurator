@@ -1,9 +1,10 @@
-# Generated from deployments/kubernetes/templates/chart/Chart.yaml.tmpl
+# Edited by `make bump-chart VERSION=X.Y.Z` (docs/releasing.md).
 
 apiVersion: v1
 name: konfigurator
 description: Konfigurator chart that runs on kubernetes
-version:  0.1.39
+version:  0.1.40
+appVersion:  0.1.40
 keywords:
   - Konfigurator
   - kubernetes

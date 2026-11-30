@@ -1,40 +1,38 @@
-name: Release Go project
+name: Release
 
+# Copied from stakater/.github's own release.yaml (H.9): a GitHub Release for every
+# v* tag that push.yml creates. Replaces a goreleaser step that had no config.
 on:
   push:
     tags:
       - "v*"
 
-env:
-  GOLANG_VERSION: 1.27.4
+# actions/create-release uses GITHUB_TOKEN and must be able to create the release.
+permissions:
+  contents: write
 
 jobs:
-  build:
-    name: GoReleaser build
+  release:
     runs-on: ubuntu-latest
-
     steps:
       - name: Check out code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: 0 # See: https://goreleaser.com/ci/actions/
+          persist-credentials: false
+          fetch-depth: 0
 
-      - name: Set up Go 1.x
-        uses: actions/setup-go@v5
-        with:
-          go-version: ${{ env.GOLANG_VERSION }}
-        id: go
-
-      - name: Run GoReleaser
-        uses: goreleaser/goreleaser-action@master
-        with:
-          version: latest
-          args: release --clean
+      - name: Create Release
+        uses: actions/create-release@0cb9c9b65d5d1901c1f53e5e66eaf4afd303e70e # v1
         env:
-          GITHUB_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref }}
+          release_name: ${{ github.ref }}
+          draft: false
+          prerelease: false
 
       - name: Notify Slack
-        uses: 8398a7/action-slack@v3
+        uses: 8398a7/action-slack@77eaa4f1c608a7d68b38af4e3f739dcd8cba273e # v3.19.0
         if: always()
         with:
           status: ${{ job.status }}

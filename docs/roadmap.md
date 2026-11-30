@@ -75,7 +75,7 @@ external review: a webhook dialer guard refusing loopback/link-local addresses (
 actions to SHAs (X8/S8), and a startup check that warns when the API server is below the
 1.30 floor, for kustomize/OLM installs the chart `kubeVersion` cannot guard (X10).
 
-### H.9 — Adopt Stakater shared CI workflows — 📝 Draft · *needs a decision*
+### H.9 — Adopt Stakater shared CI workflows — 🔨 In progress (👍 2026-11-25, option (b): no OLM, gh-pages chart) · [plan](planning/H.9-shared-ci.md)
 As a **Stakater maintainer**, I want Konfigurator to build, test, and release through the shared
 `stakater/.github` operator workflows like kube-ward, so that CI upkeep and action pinning (S8)
 are done once for the org, not per repo.
@@ -84,9 +84,9 @@ are done once for the org, not per repo.
 - (b) Keep image + gh-pages chart, using the shared PR/push verification with the bundle and
   chart-push steps turned off.
 
-**Done:** `pull_request`/`push`/`release` (+ e2e) are thin callers of
-`stakater/.github/.github/workflows/operator_*.yaml@main`; the Makefile provides the targets those
-workflows call (`lint`, `test`, `build`, `docker-build/push`, and per the decision `bundle*`,
-`catalog-*`, `helm-test`, `helm-release`, `test-e2e`); `make e2e` keeps running; a release from
-a tag is proven end to end. Context: today's workflows are inline (2026-11-17 check), and the
-shared ones are driven by Make targets.
+**Done (decision (b), see [plan](planning/H.9-shared-ci.md)):** `push.yml` is a caller of the
+shared `push_container.yaml` at a release tag; `release.yml` and `release-helm.yml` are copies of
+proven Stakater workflows with SHA-pinned actions; no CI step commits to `master`; the chart is
+published to OCI and gh-pages and pulls the image CI publishes; `pull_request.yml` (verify + e2e)
+is unchanged; after merge the first runs of all three workflows are green and `v0.1.40` is
+consistent as tag, image and chart.

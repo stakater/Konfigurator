@@ -107,20 +107,26 @@ docker-push: ## Push the docker image.
 	docker push ${IMG}
 
 .PHONY: helm-lint
-helm-lint: ## Lint the chart and render it as an upgrade with --reuse-values from a pre-H.2 release would.
+CHART_DIR ?= charts/konfigurator
+
+helm-lint: ## Lint the chart, render the --reuse-values upgrade case, and test the release tooling.
 	helm lint --kube-version 1.30.0 charts/konfigurator
 	helm template charts/konfigurator --kube-version 1.30.0 --set validationWebhook=null >/dev/null
 	helm template charts/konfigurator --kube-version 1.30.0 --set 'validationWebhook.allowedHosts={a.svc,b.svc:8443}' | grep -q 'a.svc,b.svc:8443'
+	hack/test-release-tooling.sh
 
 .PHONY: mutation-check
 mutation-check: ## Prove every reconciler error site is covered: swallow each one and require a failing test.
 	hack/mutation-check.sh
 
 .PHONY: bump-chart
-bump-chart: ## Set chart version/appVersion/image tag to $(VERSION) (used by CI).
-	sed -i "s/^version:.*/version:  $(VERSION)/" charts/konfigurator/Chart.yaml
-	sed -i "s/^appVersion:.*/appVersion:  $(VERSION)/" charts/konfigurator/Chart.yaml
-	sed -i "s/tag:.*/tag:  v$(VERSION)/" charts/konfigurator/values.yaml
+bump-chart: ## Chart release step (docs/releasing.md): set chart version/appVersion/image tag to $(VERSION) (X.Y.Z, no leading v).
+	@test "$(origin VERSION)" != "file" || { echo "Set VERSION=X.Y.Z"; exit 1; }
+	@echo "$(VERSION)" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$' || { echo "VERSION must be X.Y.Z, without a leading v"; exit 1; }
+	sed -i.bak "s/^version:.*/version:  $(VERSION)/" $(CHART_DIR)/Chart.yaml
+	sed -i.bak "s/^appVersion:.*/appVersion:  $(VERSION)/" $(CHART_DIR)/Chart.yaml
+	sed -i.bak "s/^  tag:.*/  tag:  v$(VERSION)/" $(CHART_DIR)/values.yaml
+	rm -f $(CHART_DIR)/Chart.yaml.bak $(CHART_DIR)/values.yaml.bak
 
 ##@ Deployment (kustomize)
 
