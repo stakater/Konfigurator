@@ -12,16 +12,17 @@ changes, the config is re-rendered. Nobody edits a ConfigMap by hand again.
 
 ## The problem
 
-Some configuration can't be written once. It depends on *what is running right now*:
+Plenty of software reads a **static config file** and knows nothing about Kubernetes: nginx
+OSS or HAProxy outside an ingress controller, Prometheus and Alertmanager `static_configs`,
+vendor agents, legacy services. Their config often depends on *what is running right now*:
 
-- A **log shipper** needs a parsing rule per application. Every new app, every renamed
-  container, means someone edits the fluentd config and restarts it.
-- A **proxy or gateway** that isn't Kubernetes-aware needs the current list of backends.
-- An **agent** needs to know which pods carry a certain annotation today.
+- A **proxy** needs the current list of backend Services.
+- A **scraper or agent** needs the pods that carry a certain annotation today.
+- A **gateway** needs every Ingress host in the namespace.
 
 Helm and Kustomize render at deploy time, so their output is stale the moment a pod is
-rescheduled. Baking a watcher into every application image is a lot of plumbing for a config
-file. The usual answer is a human with `kubectl edit`, at 3 a.m.
+rescheduled. Baking a watcher into every image is a lot of plumbing for a config file. The
+usual answer is a human with `kubectl edit`, at 3 a.m.
 
 ## What Konfigurator does
 
@@ -79,15 +80,18 @@ Apply it. Within a minute `/etc/nginx/upstreams/upstreams.conf` exists in the `n
 container, lists every Service in `shop`, and keeps up as Services come and go. Add Reloader
 and nginx restarts on each change.
 
-The real-world example this project grew from is **per-application multiline log parsing with
-fluentd**: apps declare their log format in an annotation, and Konfigurator turns those into
-fluentd `<filter>` blocks. [Read the walkthrough.](examples/parsing-multiline-logs-with-fluentd.md)
+The project grew out of **per-application log parsing for fluentd**, and that
+[walkthrough](examples/parsing-multiline-logs-with-fluentd.md) still shows the mechanics well.
+For *logs* today, though, use the [Logging operator](https://kube-logging.dev) or the
+[Fluent Operator](https://github.com/fluent/fluent-operator): they give app teams a CRD and
+validate and reload the agent config themselves. Konfigurator is for the software that has no
+such operator. [Full comparison.](docs/comparison.md)
 
 ## When to use it, and when not to
 
 | Use Konfigurator when… | Reach for something else when… |
 |---|---|
-| An app reads a **config file** that depends on other workloads in the cluster | The app already does **native Kubernetes discovery** (Prometheus `kubernetes_sd`, fluent-bit's kubernetes filter, Envoy/xDS, an ingress controller). Use that; it's event-driven and purpose-built |
+| An app reads a **config file** that depends on other workloads, and has **no Kubernetes-native config path** | The app has **native discovery** (Prometheus `kubernetes_sd`, Envoy/xDS, an ingress controller) or a **CRD-driven operator** (Logging operator, Fluent Operator for logs). Use that; it's event-driven, validated and purpose-built |
 | You **can't or won't change the image** (vendor software, legacy agents, shared platform tooling) | You own the app and can call the API from inside it |
 | Config must be a **Kubernetes object** (so Reloader, GitOps diffing, RBAC and audit apply) | A **value known at deploy time** is enough: Helm/Kustomize do that better |
 | A few minutes of lag is fine (log parsing rules, dashboards, allow-lists, upstream lists) | You need **sub-second reaction** to pod churn, e.g. a load balancer's live member list. Konfigurator renders on a timer |
@@ -95,17 +99,20 @@ fluentd `<filter>` blocks. [Read the walkthrough.](examples/parsing-multiline-lo
 
 ## Compared with the alternatives
 
-| | Konfigurator | Helm / Kustomize | In-image renderers (kubegen, kube-gen, confd, consul-template) | A custom controller |
-|---|---|---|---|---|
-| Renders against live cluster state | ✅ | ❌ deploy-time only | ✅ | ✅ |
-| Needs changes to the app image | **No** | No | **Yes** (binary/sidecar + reload script) | No |
-| Output | ConfigMap / Secret, **auto-mounted** | manifests | a file inside the container | whatever you build |
-| Reload on change | via Reloader, zero code | n/a | you write it | you write it |
-| Multiple files per template | ✅ | ✅ | usually one | ✅ |
-| Validation before applying | optional webhook | lint | ❌ | you write it |
-| Effort | one CR | n/a | per-app plumbing | days to weeks |
+Checked against each project in November 2026; details and sources in
+[docs/comparison.md](docs/comparison.md). **No maintained general-purpose equivalent exists**:
+kubegen is gone, konfd and kube-template are dormant or archived, kube-gen is alive but writes
+files inside your image.
 
-Detailed comparisons: [vs kubegen](docs/konfigurator-vs-kubegen.md) · [vs konfd](docs/konfigurator-vs-konfd.md).
+| | Konfigurator | kube-gen (in-image) | kro (RGD + CEL) | shell-operator / Metacontroller | Your own controller |
+|---|---|---|---|---|---|
+| Renders from live Pods/Services/Ingresses | ✅ | ✅ (Pods, Services, Endpoints) | ✅ watched collections | ✅ | ✅ |
+| Change to the app image | **No** | **Yes**: binary or sidecar | No | No | No |
+| Output | ConfigMap / Secret, **auto-mounted** | file in the container | any object via CEL | whatever your hook applies | whatever you build |
+| You write | one CR with a Go template | template + reload script | RGD + instance, CEL one-liners | Bash/Python/jq or a webhook service | ~600–1,000 lines of Go |
+| Reload on change | Reloader, zero code | script | Reloader | you | you |
+| Reaction | timer (event-driven: H.5) | events + debounce | events | events | events |
+| Maturity | since 2018; hardened 2026 | v0.5.1, 2025 | **v1alpha1** | mature | yours to own |
 
 ## Features
 
@@ -186,7 +193,8 @@ paths. What's next, and what's deliberately not done yet, is in the
 
 - [KonfiguratorTemplate reference](docs/konfigurator-template.md): every field and template function
 - [PodMetadataInjector](docs/PodMetadataInjector.md)
-- [Example: multiline log parsing with fluentd](examples/parsing-multiline-logs-with-fluentd.md)
+- [Alternatives, honestly compared](docs/comparison.md): what else exists, what has replaced the log-parsing use case, when to use something else
+- [Example: multiline log parsing with fluentd](examples/parsing-multiline-logs-with-fluentd.md) (historical; use a logging operator for logs today)
 - [Releasing](docs/releasing.md) · [How this project is built](docs/method.md)
 
 ## Help

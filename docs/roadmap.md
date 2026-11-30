@@ -45,7 +45,7 @@ cluster.
 resources dropped; a restricted securityContext and resource requests/limits by default;
 `helm lint` and a template test for both modes.
 
-### H.5 — Render from the informer cache; delete the hand-rolled context (B2, B1, B5, B6) — 📝 Draft
+### H.5 — Render from the informer cache; delete the hand-rolled context (B2, B1, B5, B6) — 📝 Draft · *priority raised by `comparison.md`: event-driven rendering with debounce is the one gap the living competition (kube-gen, docker-gen, kro) has closed*
 As a **template author**, I want rendered config to reflect exactly the live cluster objects,
 so that deleted pods disappear, restarts never write empty config, and there are no data
 races.
